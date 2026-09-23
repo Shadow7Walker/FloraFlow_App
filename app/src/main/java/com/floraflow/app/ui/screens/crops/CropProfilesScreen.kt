@@ -60,9 +60,10 @@ import com.floraflow.app.theme.WaterBlue
 fun CropProfilesScreen(
     activeProfile: CropProfile,
     onSelectProfile: (CropProfile) -> Unit,
-    currentMoisture: Float,
-    currentPh: Float,
-    currentEc: Float,
+    isDemoMode: Boolean,
+    currentMoisture: Float?,
+    currentPh: Float?,
+    currentEc: Float?,
     onSimMoistureChange: (Float) -> Unit,
     onSimPhChange: (Float) -> Unit,
     onSimEcChange: (Float) -> Unit,
@@ -208,104 +209,134 @@ fun CropProfilesScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Interactive Simulator Bench
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(SurfaceDark)
-                .border(1.dp, BorderSubtle, RoundedCornerShape(18.dp))
-                .padding(16.dp)
-        ) {
-            Text(
-                text = "ESP32 DIGITAL TWIN SIMULATION BENCH",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextSecondary,
-                letterSpacing = 1.sp
-            )
-            Text(
-                text = "Drag sliders to test how ${activeProfile.name} handles droughts or lockouts:",
-                fontSize = 11.sp,
-                color = TextMuted
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Moisture Slider
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+        if (isDemoMode) {
+            // Interactive Simulator Bench (Only active in Demo Twin Mode)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(SurfaceDark)
+                    .border(1.dp, BorderSubtle, RoundedCornerShape(18.dp))
+                    .padding(16.dp)
             ) {
-                Text("Soil Moisture", fontSize = 12.sp, color = TextPrimary)
                 Text(
-                    "${currentMoisture.toInt()}%",
-                    fontSize = 12.sp,
+                    text = "DEMO TWIN: TEST BENCH SLIDERS",
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = WaterBlue,
-                    fontFamily = FontFamily.Monospace
+                    color = EmeraldLight,
+                    letterSpacing = 1.sp
+                )
+                Text(
+                    text = "Demo Mode is ON: drag sliders to simulate sensor extremes for ${activeProfile.name}:",
+                    fontSize = 11.sp,
+                    color = TextMuted
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Moisture Slider
+                val moist = currentMoisture ?: 50f
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Soil Moisture", fontSize = 12.sp, color = TextPrimary)
+                    Text(
+                        "${moist.toInt()}%",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = WaterBlue,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+                Slider(
+                    value = moist,
+                    onValueChange = onSimMoistureChange,
+                    valueRange = 10f..95f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = WaterBlue,
+                        activeTrackColor = WaterBlue,
+                        inactiveTrackColor = SurfaceElevated
+                    )
+                )
+
+                // pH Slider
+                val phVal = currentPh ?: 6.5f
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Soil pH", fontSize = 12.sp, color = TextPrimary)
+                    Text(
+                        String.format("%.1f pH", phVal),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BufferOrange,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+                Slider(
+                    value = phVal,
+                    onValueChange = onSimPhChange,
+                    valueRange = 4.0f..9.0f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = BufferOrange,
+                        activeTrackColor = BufferOrange,
+                        inactiveTrackColor = SurfaceElevated
+                    )
+                )
+
+                // EC Slider
+                val ecVal = currentEc ?: 1.8f
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Soil EC Salinity", fontSize = 12.sp, color = TextPrimary)
+                    Text(
+                        String.format("%.1f mS/cm", ecVal),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = FertPurple,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+                Slider(
+                    value = ecVal,
+                    onValueChange = onSimEcChange,
+                    valueRange = 0.2f..4.0f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = FertPurple,
+                        activeTrackColor = FertPurple,
+                        inactiveTrackColor = SurfaceElevated
+                    )
                 )
             }
-            Slider(
-                value = currentMoisture,
-                onValueChange = onSimMoistureChange,
-                valueRange = 10f..95f,
-                colors = SliderDefaults.colors(
-                    thumbColor = WaterBlue,
-                    activeTrackColor = WaterBlue,
-                    inactiveTrackColor = SurfaceElevated
-                )
-            )
-
-            // pH Slider
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+        } else {
+            // Live Hardware Stream Info Card
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(SurfaceDark)
+                    .border(1.dp, BorderSubtle, RoundedCornerShape(18.dp))
+                    .padding(16.dp)
             ) {
-                Text("Soil pH", fontSize = 12.sp, color = TextPrimary)
                 Text(
-                    String.format("%.1f pH", currentPh),
-                    fontSize = 12.sp,
+                    text = "LIVE HARDWARE TELEMETRY ACTIVE",
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = BufferOrange,
-                    fontFamily = FontFamily.Monospace
+                    color = EmeraldLight,
+                    letterSpacing = 1.sp
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "All thresholds are dynamically monitored against physical ADC readings on GPIO 34 (Moisture), GPIO 35 (pH), and GPIO 32 (EC). To manually test algorithms with sliders, enable 'Demo Twin' in Settings.",
+                    fontSize = 11.sp,
+                    color = TextSecondary,
+                    lineHeight = 16.sp
                 )
             }
-            Slider(
-                value = currentPh,
-                onValueChange = onSimPhChange,
-                valueRange = 4.0f..9.0f,
-                colors = SliderDefaults.colors(
-                    thumbColor = BufferOrange,
-                    activeTrackColor = BufferOrange,
-                    inactiveTrackColor = SurfaceElevated
-                )
-            )
-
-            // EC Slider
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("Soil EC Salinity", fontSize = 12.sp, color = TextPrimary)
-                Text(
-                    String.format("%.1f mS/cm", currentEc),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = FertPurple,
-                    fontFamily = FontFamily.Monospace
-                )
-            }
-            Slider(
-                value = currentEc,
-                onValueChange = onSimEcChange,
-                valueRange = 0.2f..4.0f,
-                colors = SliderDefaults.colors(
-                    thumbColor = FertPurple,
-                    activeTrackColor = FertPurple,
-                    inactiveTrackColor = SurfaceElevated
-                )
-            )
         }
 
         Spacer(modifier = Modifier.height(24.dp))

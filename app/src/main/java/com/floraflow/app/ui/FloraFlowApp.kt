@@ -125,6 +125,7 @@ fun FloraFlowApp(
                 AppTab.CROPS -> CropProfilesScreen(
                     activeProfile = activeProfile,
                     onSelectProfile = { viewModel.selectCropProfile(it) },
+                    isDemoMode = isDemoMode,
                     currentMoisture = telemetry.moisture,
                     currentPh = telemetry.ph,
                     currentEc = telemetry.ec,

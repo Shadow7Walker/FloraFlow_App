@@ -57,10 +57,14 @@ class MockTelemetryEngine(
                     val phJitter = (Random.nextFloat() - 0.5f) * 0.04f
                     val ecJitter = (Random.nextFloat() - 0.5f) * 0.02f
 
+                    val curMoist = current.moisture ?: 52.0f
+                    val curPh = current.ph ?: 6.4f
+                    val curEc = current.ec ?: 1.9f
+
                     _telemetry.value = current.copy(
-                        moisture = (current.moisture + moistureJitter).coerceIn(20f, 95f),
-                        ph = (current.ph + phJitter).coerceIn(4.5f, 9.0f),
-                        ec = (current.ec + ecJitter).coerceIn(0.2f, 4.0f),
+                        moisture = (curMoist + moistureJitter).coerceIn(20f, 95f),
+                        ph = (curPh + phJitter).coerceIn(4.5f, 9.0f),
+                        ec = (curEc + ecJitter).coerceIn(0.2f, 4.0f),
                         timestamp = System.currentTimeMillis()
                     )
                 }
@@ -76,8 +80,9 @@ class MockTelemetryEngine(
             // Gradually increase moisture
             repeat(durationSeconds) {
                 delay(1000)
+                val curM = _telemetry.value.moisture ?: 50f
                 _telemetry.value = _telemetry.value.copy(
-                    moisture = (_telemetry.value.moisture + 2.5f).coerceAtMost(90f),
+                    moisture = (curM + 2.5f).coerceAtMost(90f),
                     totalLitersSaved = _telemetry.value.totalLitersSaved + 0.4f
                 )
             }
@@ -90,9 +95,10 @@ class MockTelemetryEngine(
             // Phase 1: Open Bio-NPK Valve
             _telemetry.value = _telemetry.value.copy(fertValveOpen = true)
             delay(2000)
+            val curE = _telemetry.value.ec ?: 1.8f
             _telemetry.value = _telemetry.value.copy(
                 fertValveOpen = false,
-                ec = (_telemetry.value.ec + 0.35f).coerceAtMost(3.8f)
+                ec = (curE + 0.35f).coerceAtMost(3.8f)
             )
 
             // Phase 2: Automated 200ms Clear-Water Pulse Purge
@@ -115,9 +121,10 @@ class MockTelemetryEngine(
         scope.launch {
             _telemetry.value = _telemetry.value.copy(phValveOpen = true)
             delay(1500)
+            val curP = _telemetry.value.ph ?: 6.2f
             _telemetry.value = _telemetry.value.copy(
                 phValveOpen = false,
-                ph = (_telemetry.value.ph + 0.3f).coerceAtMost(7.5f)
+                ph = (curP + 0.3f).coerceAtMost(7.5f)
             )
             addEvent("PH_BUFFER", "${doseMl}mL pH 6.5 Base", false)
         }

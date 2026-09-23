@@ -46,6 +46,7 @@ import com.floraflow.app.ui.components.ValveStatusChip
 import com.floraflow.app.theme.BackgroundDark
 import com.floraflow.app.theme.BorderSubtle
 import com.floraflow.app.theme.BufferOrange
+import com.floraflow.app.theme.CoralDanger
 import com.floraflow.app.theme.CyanAccent
 import com.floraflow.app.theme.EmeraldDark
 import com.floraflow.app.theme.EmeraldLight
@@ -73,25 +74,33 @@ fun DashboardScreen(
     onCropCardClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isMoistOptimal = telemetry.moisture in activeProfile.minMoisture..activeProfile.maxMoisture
-    val isPhOptimal = telemetry.ph in activeProfile.minPh..activeProfile.maxPh
-    val isEcOptimal = telemetry.ec in activeProfile.minEc..activeProfile.maxEc
+    val isOnline = telemetry.isOnline
+    val moisture = telemetry.moisture
+    val ph = telemetry.ph
+    val ec = telemetry.ec
+
+    val isMoistOptimal = moisture != null && moisture in activeProfile.minMoisture..activeProfile.maxMoisture
+    val isPhOptimal = ph != null && ph in activeProfile.minPh..activeProfile.maxPh
+    val isEcOptimal = ec != null && ec in activeProfile.minEc..activeProfile.maxEc
 
     val moistStatus = when {
-        telemetry.moisture < activeProfile.minMoisture -> "DRY"
-        telemetry.moisture > activeProfile.maxMoisture -> "SATURATED"
+        !isOnline -> "OFFLINE"
+        moisture!! < activeProfile.minMoisture -> "DRY"
+        moisture > activeProfile.maxMoisture -> "SATURATED"
         else -> "OPTIMAL"
     }
 
     val phStatus = when {
-        telemetry.ph < activeProfile.minPh -> "ACIDIC"
-        telemetry.ph > activeProfile.maxPh -> "ALKALINE"
+        !isOnline -> "OFFLINE"
+        ph!! < activeProfile.minPh -> "ACIDIC"
+        ph > activeProfile.maxPh -> "ALKALINE"
         else -> "OPTIMAL"
     }
 
     val ecStatus = when {
-        telemetry.ec < activeProfile.minEc -> "DEPLETED"
-        telemetry.ec > activeProfile.maxEc -> "SALINE"
+        !isOnline -> "OFFLINE"
+        ec!! < activeProfile.minEc -> "DEPLETED"
+        ec > activeProfile.maxEc -> "SALINE"
         else -> "OPTIMAL"
     }
 
@@ -136,7 +145,7 @@ fun DashboardScreen(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (isConnected) EmeraldPrimary.copy(alpha = 0.15f) else Color.Red.copy(alpha = 0.15f))
+                        .background(if (isConnected && (isOnline || isDemoMode)) EmeraldPrimary.copy(alpha = 0.15f) else CoralDanger.copy(alpha = 0.15f))
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -144,14 +153,14 @@ fun DashboardScreen(
                             modifier = Modifier
                                 .size(6.dp)
                                 .clip(CircleShape)
-                                .background(if (isConnected) EmeraldLight else Color.Red)
+                                .background(if (isConnected && (isOnline || isDemoMode)) EmeraldLight else CoralDanger)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = if (isDemoMode) "DEMO TWIN" else "ESP32 ONLINE",
+                            text = if (isDemoMode) "DEMO TWIN" else if (isConnected && isOnline) "ESP32 ONLINE" else "DISCONNECTED",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isConnected) EmeraldLight else Color.Red,
+                            color = if (isConnected && (isOnline || isDemoMode)) EmeraldLight else CoralDanger,
                             fontFamily = FontFamily.Monospace
                         )
                     }
@@ -170,12 +179,12 @@ fun DashboardScreen(
                     Icon(
                         imageVector = Icons.Default.BatteryFull,
                         contentDescription = null,
-                        tint = SageSecondary,
+                        tint = if (telemetry.batteryPercent != null) SageSecondary else TextMuted,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(2.dp))
                     Text(
-                        text = "${telemetry.batteryPercent}%",
+                        text = if (telemetry.batteryPercent != null) "${telemetry.batteryPercent}%" else "--%",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary,
@@ -255,10 +264,10 @@ fun DashboardScreen(
         // --- 4. HERO SOIL TELEMETRY METRICS ---
         SoilMetricCard(
             title = "Soil Moisture (Capacitive)",
-            valueString = "${telemetry.moisture.toInt()}",
+            valueString = if (isOnline && moisture != null) "${moisture.toInt()}" else "--",
             unit = "%",
             targetRangeString = "${activeProfile.minMoisture.toInt()}% – ${activeProfile.maxMoisture.toInt()}%",
-            currentValue = telemetry.moisture,
+            currentValue = moisture ?: 0f,
             minValue = 0f,
             maxValue = 100f,
             statusText = moistStatus,
@@ -272,10 +281,10 @@ fun DashboardScreen(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SoilMetricCard(
                 title = "Soil pH (BNC)",
-                valueString = String.format("%.1f", telemetry.ph),
+                valueString = if (isOnline && ph != null) String.format("%.1f", ph) else "--",
                 unit = "pH",
                 targetRangeString = "${activeProfile.minPh} – ${activeProfile.maxPh}",
-                currentValue = telemetry.ph,
+                currentValue = ph ?: 0f,
                 minValue = 4.0f,
                 maxValue = 10.0f,
                 statusText = phStatus,
@@ -286,10 +295,10 @@ fun DashboardScreen(
 
             SoilMetricCard(
                 title = "Soil EC Salinity",
-                valueString = String.format("%.1f", telemetry.ec),
+                valueString = if (isOnline && ec != null) String.format("%.1f", ec) else "--",
                 unit = "mS/cm",
                 targetRangeString = "${activeProfile.minEc} – ${activeProfile.maxEc}",
-                currentValue = telemetry.ec,
+                currentValue = ec ?: 0f,
                 minValue = 0.2f,
                 maxValue = 4.0f,
                 statusText = ecStatus,

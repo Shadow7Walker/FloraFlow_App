@@ -72,7 +72,7 @@ fun SoilMetricCard(
             .clip(RoundedCornerShape(18.dp))
             .background(SurfaceCard)
             .border(1.dp, if (isOptimal) BorderSubtle else AmberWarning.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
-            .padding(16.dp)
+            .padding(14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -81,32 +81,34 @@ fun SoilMetricCard(
         ) {
             Text(
                 text = title.uppercase(),
-                fontSize = 12.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextSecondary,
-                letterSpacing = 1.sp
+                letterSpacing = 0.5.sp,
+                maxLines = 1
             )
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(if (isOptimal) EmeraldPrimary.copy(alpha = 0.15f) else AmberWarning.copy(alpha = 0.15f))
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
                 Text(
                     text = statusText,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (isOptimal) EmeraldLight else AmberWarning
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isOptimal) EmeraldLight else AmberWarning,
+                    maxLines = 1
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = valueString,
-                fontSize = 32.sp,
+                fontSize = 28.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = TextPrimary,
                 fontFamily = FontFamily.Monospace
@@ -114,13 +116,13 @@ fun SoilMetricCard(
             Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = unit,
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 color = TextSecondary,
-                modifier = Modifier.padding(bottom = 6.dp)
+                modifier = Modifier.padding(bottom = 4.dp)
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         LinearProgressIndicator(
             progress = { progress },
@@ -132,12 +134,13 @@ fun SoilMetricCard(
             trackColor = SurfaceElevated
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         Text(
             text = "Target: $targetRangeString",
-            fontSize = 12.sp,
-            color = TextMuted
+            fontSize = 11.sp,
+            color = TextMuted,
+            maxLines = 1
         )
     }
 }
@@ -165,7 +168,7 @@ fun ValveStatusChip(
         label = "bg"
     )
 
-    Row(
+    Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .background(bgColor)
@@ -174,29 +177,37 @@ fun ValveStatusChip(
                 if (isOpen) activeColor.copy(alpha = if (isOpen) alphaAnim else 0.5f) else BorderSubtle,
                 RoundedCornerShape(12.dp)
             )
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(if (isOpen) activeColor else TextMuted)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = name,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            color = if (isOpen) TextPrimary else TextSecondary
-        )
-        Spacer(modifier = Modifier.width(6.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(if (isOpen) activeColor else TextMuted)
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = name,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (isOpen) TextPrimary else TextSecondary,
+                maxLines = 1
+            )
+        }
+        Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = if (isOpen) "OPEN" else "OFF",
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             color = if (isOpen) activeColor else TextMuted,
-            fontFamily = FontFamily.Monospace
+            fontFamily = FontFamily.Monospace,
+            maxLines = 1
         )
     }
 }

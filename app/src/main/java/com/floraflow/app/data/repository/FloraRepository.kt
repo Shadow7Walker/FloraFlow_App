@@ -26,11 +26,16 @@ class FloraRepository(
     private val wsClient = FloraWebSocketClient(scope)
     private val mockEngine = MockTelemetryEngine(scope)
 
-    private val _isDemoMode = MutableStateFlow(true) // Default to Demo Mode for instant standalone testing
+    private val _isDemoMode = MutableStateFlow(false) // Default to Live Hardware Mode!
     val isDemoMode: StateFlow<Boolean> = _isDemoMode.asStateFlow()
 
     private val _activeProfile = MutableStateFlow(CropCatalog.profiles.first())
     val activeProfile: StateFlow<CropProfile> = _activeProfile.asStateFlow()
+
+    init {
+        // Attempt connecting to ESP32 SoftAP address by default
+        wsClient.connect("192.168.4.1")
+    }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val telemetry: StateFlow<SoilTelemetry> = _isDemoMode.flatMapLatest { demo ->
@@ -39,7 +44,7 @@ class FloraRepository(
 
     val isConnected: StateFlow<Boolean> = combine(_isDemoMode, wsClient.isConnected) { demo, liveConnected ->
         if (demo) true else liveConnected
-    }.stateIn(scope, SharingStarted.Eagerly, true)
+    }.stateIn(scope, SharingStarted.Eagerly, false)
 
     val events: StateFlow<List<DosingEvent>> = mockEngine.events
 

@@ -4,10 +4,10 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class SoilTelemetry(
-    val moisture: Float = 52.0f,
-    val ph: Float = 6.4f,
-    val ec: Float = 1.9f,
-    val temperature: Float = 26.5f,
+    val moisture: Float? = null,
+    val ph: Float? = null,
+    val ec: Float? = null,
+    val temperature: Float? = null,
     val waterValveOpen: Boolean = false,
     val fertValveOpen: Boolean = false,
     val phValveOpen: Boolean = false,
@@ -15,13 +15,15 @@ data class SoilTelemetry(
     val waterLevelOk: Boolean = true,
     val npkLevelOk: Boolean = true,
     val phBufferLevelOk: Boolean = true,
-    val batteryVoltage: Float = 3.32f,
-    val batteryPercent: Int = 88,
-    val rssi: Int = -58,
-    val totalLitersSaved: Float = 184.5f,
+    val batteryVoltage: Float? = null,
+    val batteryPercent: Int? = null,
+    val rssi: Int? = null,
+    val totalLitersSaved: Float = 0f,
     val activeProfileId: String = "tomato",
     val timestamp: Long = System.currentTimeMillis()
-)
+) {
+    val isOnline: Boolean get() = moisture != null && ph != null && ec != null
+}
 
 @Serializable
 data class DeviceCommand(
@@ -49,6 +51,7 @@ data class CropProfile(
 
 enum class DiagnosticType {
     OPTIMAL,
+    DISCONNECTED,
     NITROGEN_LOCKOUT,
     ANAEROBIC_HYPOXIA,
     EC_SALT_BURN,
