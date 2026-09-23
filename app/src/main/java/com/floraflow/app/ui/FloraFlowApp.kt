@@ -145,7 +145,9 @@ fun FloraFlowApp(
 
                 AppTab.ANALYTICS -> AnalyticsScreen(
                     events = events,
-                    totalLitersSaved = telemetry.totalLitersSaved
+                    totalLitersSaved = telemetry.totalLitersSaved,
+                    isDemoMode = isDemoMode,
+                    isOnline = telemetry.isOnline
                 )
 
                 AppTab.SETTINGS -> SettingsScreen(

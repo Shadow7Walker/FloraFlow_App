@@ -267,11 +267,12 @@ fun DashboardScreen(
             valueString = if (isOnline && moisture != null) "${moisture.toInt()}" else "--",
             unit = "%",
             targetRangeString = "${activeProfile.minMoisture.toInt()}% – ${activeProfile.maxMoisture.toInt()}%",
-            currentValue = moisture ?: 0f,
+            currentValue = moisture,
             minValue = 0f,
             maxValue = 100f,
             statusText = moistStatus,
             isOptimal = isMoistOptimal,
+            isOnline = isOnline,
             accentColor = WaterBlue,
             modifier = Modifier.fillMaxWidth()
         )
@@ -284,11 +285,12 @@ fun DashboardScreen(
                 valueString = if (isOnline && ph != null) String.format("%.1f", ph) else "--",
                 unit = "pH",
                 targetRangeString = "${activeProfile.minPh} – ${activeProfile.maxPh}",
-                currentValue = ph ?: 0f,
+                currentValue = ph,
                 minValue = 4.0f,
                 maxValue = 10.0f,
                 statusText = phStatus,
                 isOptimal = isPhOptimal,
+                isOnline = isOnline,
                 accentColor = BufferOrange,
                 modifier = Modifier.weight(1f)
             )
@@ -298,11 +300,12 @@ fun DashboardScreen(
                 valueString = if (isOnline && ec != null) String.format("%.1f", ec) else "--",
                 unit = "mS/cm",
                 targetRangeString = "${activeProfile.minEc} – ${activeProfile.maxEc}",
-                currentValue = ec ?: 0f,
+                currentValue = ec,
                 minValue = 0.2f,
                 maxValue = 4.0f,
                 statusText = ecStatus,
                 isOptimal = isEcOptimal,
+                isOnline = isOnline,
                 accentColor = FertPurple,
                 modifier = Modifier.weight(1f)
             )
@@ -363,21 +366,25 @@ fun DashboardScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             // Reservoir Levels
+            val waterTank = when (telemetry.waterLevelOk) { true -> "OK"; false -> "LOW"; null -> "--" }
+            val npkTank = when (telemetry.npkLevelOk) { true -> "OK"; false -> "LOW"; null -> "--" }
+            val bufTank = when (telemetry.phBufferLevelOk) { true -> "OK"; false -> "LOW"; null -> "--" }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Tanks: Water [OK] • Bio-NPK [OK] • Buffer [OK]",
+                    text = "Tanks: Water [$waterTank] • Bio-NPK [$npkTank] • Buffer [$bufTank]",
                     fontSize = 11.sp,
                     color = TextMuted,
                     fontFamily = FontFamily.Monospace
                 )
                 Text(
-                    text = "${telemetry.totalLitersSaved.toInt()}L Saved",
+                    text = if (isOnline) "${telemetry.totalLitersSaved.toInt()}L Saved" else "-- L Saved",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = EmeraldLight
+                    color = if (isOnline) EmeraldLight else TextMuted
                 )
             }
         }

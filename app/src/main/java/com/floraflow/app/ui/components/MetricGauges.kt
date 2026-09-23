@@ -57,21 +57,44 @@ fun SoilMetricCard(
     valueString: String,
     unit: String,
     targetRangeString: String,
-    currentValue: Float,
+    currentValue: Float?,
     minValue: Float,
     maxValue: Float,
     statusText: String,
     isOptimal: Boolean,
+    isOnline: Boolean = true,
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val progress = ((currentValue - minValue) / (maxValue - minValue)).coerceIn(0f, 1f)
+    val progress = if (isOnline && currentValue != null) {
+        ((currentValue - minValue) / (maxValue - minValue)).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+
+    val cardBorderColor = when {
+        !isOnline -> BorderSubtle
+        isOptimal -> BorderSubtle
+        else -> AmberWarning.copy(alpha = 0.6f)
+    }
+
+    val badgeBg = when {
+        !isOnline -> SurfaceElevated
+        isOptimal -> EmeraldPrimary.copy(alpha = 0.15f)
+        else -> AmberWarning.copy(alpha = 0.15f)
+    }
+
+    val badgeColor = when {
+        !isOnline -> TextMuted
+        isOptimal -> EmeraldLight
+        else -> AmberWarning
+    }
 
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(18.dp))
             .background(SurfaceCard)
-            .border(1.dp, if (isOptimal) BorderSubtle else AmberWarning.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+            .border(1.dp, cardBorderColor, RoundedCornerShape(18.dp))
             .padding(14.dp)
     ) {
         Row(
@@ -90,14 +113,14 @@ fun SoilMetricCard(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(if (isOptimal) EmeraldPrimary.copy(alpha = 0.15f) else AmberWarning.copy(alpha = 0.15f))
+                    .background(badgeBg)
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
                 Text(
                     text = statusText,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isOptimal) EmeraldLight else AmberWarning,
+                    color = badgeColor,
                     maxLines = 1
                 )
             }
@@ -110,34 +133,44 @@ fun SoilMetricCard(
                 text = valueString,
                 fontSize = 28.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = TextPrimary,
+                color = if (isOnline) TextPrimary else TextMuted,
                 fontFamily = FontFamily.Monospace
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = unit,
                 fontSize = 13.sp,
-                color = TextSecondary,
+                color = TextMuted,
                 modifier = Modifier.padding(bottom = 4.dp)
             )
         }
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(3.dp)),
-            color = accentColor,
-            trackColor = SurfaceElevated
-        )
+        if (isOnline && currentValue != null) {
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp)),
+                color = accentColor,
+                trackColor = SurfaceElevated
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(SurfaceElevated.copy(alpha = 0.5f))
+            )
+        }
 
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = "Target: $targetRangeString",
+            text = "Target Range: $targetRangeString",
             fontSize = 11.sp,
             color = TextMuted,
             maxLines = 1

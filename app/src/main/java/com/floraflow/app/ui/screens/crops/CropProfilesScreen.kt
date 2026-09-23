@@ -92,7 +92,7 @@ fun CropProfilesScreen(
                     color = TextPrimary
                 )
                 Text(
-                    text = "Closed-loop parameters calibrated for balcony pots",
+                    text = "Target recipe thresholds calibrated for balcony pots (not sensor readings)",
                     fontSize = 12.sp,
                     color = TextSecondary
                 )
@@ -360,8 +360,8 @@ private fun TargetBandPill(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = label.uppercase(),
-                fontSize = 9.sp,
+                text = "TARGET $label".uppercase(),
+                fontSize = 8.sp,
                 fontWeight = FontWeight.Bold,
                 color = color
             )

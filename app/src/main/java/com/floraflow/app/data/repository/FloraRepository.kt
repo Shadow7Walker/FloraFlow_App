@@ -46,7 +46,12 @@ class FloraRepository(
         if (demo) true else liveConnected
     }.stateIn(scope, SharingStarted.Eagerly, false)
 
-    val events: StateFlow<List<DosingEvent>> = mockEngine.events
+    private val _liveEvents = MutableStateFlow<List<DosingEvent>>(emptyList())
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val events: StateFlow<List<DosingEvent>> = _isDemoMode.flatMapLatest { demo ->
+        if (demo) mockEngine.events else _liveEvents
+    }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     val diagnostics: StateFlow<List<AgronomicDiagnostic>> = combine(telemetry, activeProfile) { tel, prof ->
         AgronomicEngine.evaluate(tel, prof)

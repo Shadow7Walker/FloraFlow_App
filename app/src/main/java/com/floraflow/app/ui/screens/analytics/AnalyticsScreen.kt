@@ -59,6 +59,8 @@ import java.util.Locale
 fun AnalyticsScreen(
     events: List<DosingEvent>,
     totalLitersSaved: Float,
+    isDemoMode: Boolean = false,
+    isOnline: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -126,10 +128,10 @@ fun AnalyticsScreen(
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "${String.format("%.1f", totalLitersSaved)} Liters",
+                        text = if (isOnline || isDemoMode) "${String.format("%.1f", totalLitersSaved)} Liters" else "-- Liters",
                         fontSize = 32.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = TextPrimary,
+                        color = if (isOnline || isDemoMode) TextPrimary else TextMuted,
                         fontFamily = FontFamily.Monospace
                     )
                     Text(
@@ -187,12 +189,35 @@ fun AnalyticsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Custom Waveform Canvas
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(140.dp)
-            ) {
+            if (!isDemoMode && !isOnline) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(140.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "Telemetry Disconnected",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Connect phone to ESP32 Wi-Fi to record 7-day hydration curves.",
+                            fontSize = 11.sp,
+                            color = TextMuted
+                        )
+                    }
+                }
+            } else {
+                // Custom Waveform Canvas
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(140.dp)
+                ) {
                 val width = size.width
                 val height = size.height
 
@@ -266,14 +291,15 @@ fun AnalyticsScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("Day 1", fontSize = 10.sp, color = TextMuted)
-                Text("Day 3", fontSize = 10.sp, color = TextMuted)
-                Text("Day 5", fontSize = 10.sp, color = TextMuted)
-                Text("Today", fontSize = 10.sp, color = EmeraldLight, fontWeight = FontWeight.Bold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Day 1", fontSize = 10.sp, color = TextMuted)
+                    Text("Day 3", fontSize = 10.sp, color = TextMuted)
+                    Text("Day 5", fontSize = 10.sp, color = TextMuted)
+                    Text("Today", fontSize = 10.sp, color = EmeraldLight, fontWeight = FontWeight.Bold)
+                }
             }
         }
 
@@ -290,15 +316,41 @@ fun AnalyticsScreen(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        val dateFormat = SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault())
-
-        events.forEach { event ->
-            val (badgeBg, badgeColor) = when (event.type) {
-                "BIO_NPK" -> FertPurple.copy(alpha = 0.2f) to FertPurple
-                "WATER" -> WaterBlue.copy(alpha = 0.2f) to WaterBlue
-                "PH_BUFFER" -> BufferOrange.copy(alpha = 0.2f) to BufferOrange
-                else -> EmeraldPrimary.copy(alpha = 0.2f) to EmeraldLight
+        if (events.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(SurfaceCard)
+                    .border(1.dp, BorderSubtle, RoundedCornerShape(12.dp))
+                    .padding(20.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "No Fertigation Events Logged",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Real dosing pulses will appear here when ESP32 valves actuate.",
+                        fontSize = 11.sp,
+                        color = TextMuted
+                    )
+                }
             }
+        } else {
+            val dateFormat = SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault())
+
+            events.forEach { event ->
+                val (badgeBg, badgeColor) = when (event.type) {
+                    "BIO_NPK" -> FertPurple.copy(alpha = 0.2f) to FertPurple
+                    "WATER" -> WaterBlue.copy(alpha = 0.2f) to WaterBlue
+                    "PH_BUFFER" -> BufferOrange.copy(alpha = 0.2f) to BufferOrange
+                    else -> EmeraldPrimary.copy(alpha = 0.2f) to EmeraldLight
+                }
 
             Row(
                 modifier = Modifier
@@ -370,9 +422,10 @@ fun AnalyticsScreen(
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(24.dp))
     }
+
+    Spacer(modifier = Modifier.height(24.dp))
+}
 }
 
 @Composable
