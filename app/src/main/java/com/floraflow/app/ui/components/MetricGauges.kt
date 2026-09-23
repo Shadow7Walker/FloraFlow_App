@@ -1,0 +1,304 @@
+package com.floraflow.app.ui.components
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.floraflow.app.data.model.AgronomicDiagnostic
+import com.floraflow.app.data.model.DiagnosticSeverity
+import com.floraflow.app.theme.AmberWarning
+import com.floraflow.app.theme.BorderSubtle
+import com.floraflow.app.theme.CoralDanger
+import com.floraflow.app.theme.EmeraldLight
+import com.floraflow.app.theme.EmeraldPrimary
+import com.floraflow.app.theme.SurfaceCard
+import com.floraflow.app.theme.SurfaceElevated
+import com.floraflow.app.theme.TextMuted
+import com.floraflow.app.theme.TextPrimary
+import com.floraflow.app.theme.TextSecondary
+import com.floraflow.app.theme.WaterBlue
+
+@Composable
+fun SoilMetricCard(
+    title: String,
+    valueString: String,
+    unit: String,
+    targetRangeString: String,
+    currentValue: Float,
+    minValue: Float,
+    maxValue: Float,
+    statusText: String,
+    isOptimal: Boolean,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val progress = ((currentValue - minValue) / (maxValue - minValue)).coerceIn(0f, 1f)
+
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(SurfaceCard)
+            .border(1.dp, if (isOptimal) BorderSubtle else AmberWarning.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+            .padding(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title.uppercase(),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextSecondary,
+                letterSpacing = 1.sp
+            )
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (isOptimal) EmeraldPrimary.copy(alpha = 0.15f) else AmberWarning.copy(alpha = 0.15f))
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = statusText,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (isOptimal) EmeraldLight else AmberWarning
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = valueString,
+                fontSize = 32.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = TextPrimary,
+                fontFamily = FontFamily.Monospace
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = unit,
+                fontSize = 14.sp,
+                color = TextSecondary,
+                modifier = Modifier.padding(bottom = 6.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp)),
+            color = accentColor,
+            trackColor = SurfaceElevated
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Target: $targetRangeString",
+            fontSize = 12.sp,
+            color = TextMuted
+        )
+    }
+}
+
+@Composable
+fun ValveStatusChip(
+    name: String,
+    isOpen: Boolean,
+    activeColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
+    val alphaAnim by infiniteTransition.animateFloat(
+        initialValue = 0.4f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(400),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "alpha"
+    )
+
+    val bgColor by animateColorAsState(
+        targetValue = if (isOpen) activeColor.copy(alpha = 0.2f) else SurfaceElevated,
+        label = "bg"
+    )
+
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(bgColor)
+            .border(
+                1.dp,
+                if (isOpen) activeColor.copy(alpha = if (isOpen) alphaAnim else 0.5f) else BorderSubtle,
+                RoundedCornerShape(12.dp)
+            )
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(if (isOpen) activeColor else TextMuted)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = name,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            color = if (isOpen) TextPrimary else TextSecondary
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = if (isOpen) "OPEN" else "OFF",
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (isOpen) activeColor else TextMuted,
+            fontFamily = FontFamily.Monospace
+        )
+    }
+}
+
+@Composable
+fun PurgeIndicator(
+    isPurging: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "purgePulse")
+    val glowAnim by infiniteTransition.animateFloat(
+        initialValue = 0.5f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(200),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "purgeGlow"
+    )
+
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (isPurging) WaterBlue.copy(alpha = 0.25f) else SurfaceElevated)
+            .border(
+                1.dp,
+                if (isPurging) WaterBlue.copy(alpha = glowAnim) else BorderSubtle,
+                RoundedCornerShape(12.dp)
+            )
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(if (isPurging) WaterBlue else TextMuted)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = "200ms Pulse Purge: ",
+            fontSize = 12.sp,
+            color = TextSecondary
+        )
+        Text(
+            text = if (isPurging) "FLUSHING" else "IDLE (CLEAN)",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (isPurging) WaterBlue else EmeraldLight,
+            fontFamily = FontFamily.Monospace
+        )
+    }
+}
+
+@Composable
+fun DiagnosticAlertCard(
+    diagnostic: AgronomicDiagnostic,
+    modifier: Modifier = Modifier
+) {
+    val (borderColor, iconColor) = when (diagnostic.severity) {
+        DiagnosticSeverity.CRITICAL -> CoralDanger to CoralDanger
+        DiagnosticSeverity.WARNING -> AmberWarning to AmberWarning
+        DiagnosticSeverity.INFO -> EmeraldPrimary to EmeraldPrimary
+    }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(SurfaceCard)
+            .border(1.dp, borderColor.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Icon(
+            imageVector = if (diagnostic.severity == DiagnosticSeverity.INFO) Icons.Default.CheckCircle else Icons.Default.Warning,
+            contentDescription = null,
+            tint = iconColor,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column {
+            Text(
+                text = diagnostic.title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = diagnostic.message,
+                fontSize = 12.sp,
+                color = TextSecondary,
+                lineHeight = 16.sp
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Recommendation: ${diagnostic.actionRecommendation}",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                color = iconColor
+            )
+        }
+    }
+}
