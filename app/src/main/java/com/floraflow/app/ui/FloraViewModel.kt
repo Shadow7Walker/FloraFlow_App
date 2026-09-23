@@ -33,4 +33,9 @@ class FloraViewModel(
     fun adjustSimMoisture(value: Float) = repository.adjustSimMoisture(value)
     fun adjustSimPh(value: Float) = repository.adjustSimPh(value)
     fun adjustSimEc(value: Float) = repository.adjustSimEc(value)
+
+    override fun onCleared() {
+        super.onCleared()
+        repository.cleanup()
+    }
 }

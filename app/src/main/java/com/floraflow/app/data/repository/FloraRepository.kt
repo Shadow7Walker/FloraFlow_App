@@ -60,10 +60,17 @@ class FloraRepository(
     fun setDemoMode(enabled: Boolean) {
         _isDemoMode.value = enabled
         if (!enabled) {
+            mockEngine.stopSimulation()
             wsClient.connect()
         } else {
+            mockEngine.startSimulation()
             wsClient.disconnect()
         }
+    }
+
+    fun cleanup() {
+        mockEngine.stopSimulation()
+        wsClient.disconnect()
     }
 
     fun connectToEsp32(ip: String) {

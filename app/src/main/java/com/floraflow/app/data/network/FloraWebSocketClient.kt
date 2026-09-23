@@ -8,6 +8,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -28,6 +30,8 @@ class FloraWebSocketClient(
         .build()
 
     private var webSocket: WebSocket? = null
+    private var isExplicitlyDisconnected = false
+    private var reconnectJob: Job? = null
 
     private val _telemetry = MutableStateFlow(SoilTelemetry())
     val telemetry: StateFlow<SoilTelemetry> = _telemetry.asStateFlow()
@@ -39,7 +43,8 @@ class FloraWebSocketClient(
     val connectionUrl: StateFlow<String> = _connectionUrl.asStateFlow()
 
     fun connect(ipAddress: String = "192.168.4.1") {
-        disconnect()
+        disconnect(isUserExplicit = false)
+        isExplicitlyDisconnected = false
         _connectionUrl.value = ipAddress
 
         val request = Request.Builder()
@@ -50,6 +55,7 @@ class FloraWebSocketClient(
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 Log.d("FloraWS", "Connected to ESP32 at $ipAddress")
                 _isConnected.value = true
+                reconnectJob?.cancel()
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
@@ -64,19 +70,43 @@ class FloraWebSocketClient(
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                 Log.d("FloraWS", "Disconnected: $reason")
                 _isConnected.value = false
+                _telemetry.value = SoilTelemetry()
+                if (!isExplicitlyDisconnected) {
+                    scheduleReconnect(ipAddress)
+                }
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 Log.w("FloraWS", "Connection failed: ${t.message}")
                 _isConnected.value = false
+                _telemetry.value = SoilTelemetry()
+                if (!isExplicitlyDisconnected) {
+                    scheduleReconnect(ipAddress)
+                }
             }
         })
     }
 
-    fun disconnect() {
-        webSocket?.close(1000, "User initiated disconnect")
+    private fun scheduleReconnect(ipAddress: String) {
+        reconnectJob?.cancel()
+        reconnectJob = scope.launch {
+            delay(5000)
+            if (!isExplicitlyDisconnected && !_isConnected.value) {
+                Log.d("FloraWS", "Attempting auto-reconnect to ESP32 at $ipAddress...")
+                connect(ipAddress)
+            }
+        }
+    }
+
+    fun disconnect(isUserExplicit: Boolean = true) {
+        if (isUserExplicit) {
+            isExplicitlyDisconnected = true
+        }
+        reconnectJob?.cancel()
+        webSocket?.close(1000, "Disconnect requested")
         webSocket = null
         _isConnected.value = false
+        _telemetry.value = SoilTelemetry()
     }
 
     fun sendCommand(command: DeviceCommand) {

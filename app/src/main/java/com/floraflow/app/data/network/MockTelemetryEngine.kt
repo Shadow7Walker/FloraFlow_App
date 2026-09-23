@@ -41,12 +41,8 @@ class MockTelemetryEngine(
 
     private var simulationJob: Job? = null
 
-    init {
-        startSimulationLoop()
-    }
-
-    private fun startSimulationLoop() {
-        simulationJob?.cancel()
+    fun startSimulation() {
+        if (simulationJob?.isActive == true) return
         simulationJob = scope.launch {
             while (isActive) {
                 delay(2000)
@@ -70,6 +66,11 @@ class MockTelemetryEngine(
                 }
             }
         }
+    }
+
+    fun stopSimulation() {
+        simulationJob?.cancel()
+        simulationJob = null
     }
 
     fun triggerWater(durationSeconds: Int = 5) {

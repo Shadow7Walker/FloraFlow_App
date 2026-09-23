@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,6 +64,14 @@ fun AnalyticsScreen(
     isOnline: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val moistCurvePoints = remember {
+        listOf(0.52f, 0.48f, 0.45f, 0.62f, 0.58f, 0.51f, 0.47f, 0.64f, 0.59f, 0.53f, 0.56f, 0.61f, 0.54f)
+    }
+    val ecCurvePoints = remember {
+        listOf(0.35f, 0.36f, 0.38f, 0.45f, 0.42f, 0.40f, 0.39f, 0.48f, 0.44f, 0.41f, 0.40f, 0.42f, 0.43f)
+    }
+    val dateFormat = remember { SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault()) }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -251,13 +260,10 @@ fun AnalyticsScreen(
                 )
 
                 // Soil Moisture Curve Path
-                val points = listOf(
-                    0.52f, 0.48f, 0.45f, 0.62f, 0.58f, 0.51f, 0.47f, 0.64f, 0.59f, 0.53f, 0.56f, 0.61f, 0.54f
-                )
-                val step = width / (points.size - 1)
+                val step = width / (moistCurvePoints.size - 1)
                 val moistPath = Path()
 
-                points.forEachIndexed { i, p ->
+                moistCurvePoints.forEachIndexed { i, p ->
                     val x = i * step
                     val y = height * (1f - p)
                     if (i == 0) moistPath.moveTo(x, y) else moistPath.lineTo(x, y)
@@ -270,13 +276,10 @@ fun AnalyticsScreen(
                 )
 
                 // EC Curve
-                val ecPoints = listOf(
-                    0.35f, 0.36f, 0.38f, 0.45f, 0.42f, 0.40f, 0.39f, 0.48f, 0.44f, 0.41f, 0.40f, 0.42f, 0.43f
-                )
-                val ecStep = width / (ecPoints.size - 1)
+                val ecStep = width / (ecCurvePoints.size - 1)
                 val ecPath = Path()
 
-                ecPoints.forEachIndexed { i, p ->
+                ecCurvePoints.forEachIndexed { i, p ->
                     val x = i * ecStep
                     val y = height * (1f - p)
                     if (i == 0) ecPath.moveTo(x, y) else ecPath.lineTo(x, y)
@@ -342,8 +345,6 @@ fun AnalyticsScreen(
                 }
             }
         } else {
-            val dateFormat = SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault())
-
             events.forEach { event ->
                 val (badgeBg, badgeColor) = when (event.type) {
                     "BIO_NPK" -> FertPurple.copy(alpha = 0.2f) to FertPurple

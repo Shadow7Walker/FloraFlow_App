@@ -185,16 +185,21 @@ fun ValveStatusChip(
     activeColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-    val alphaAnim by infiniteTransition.animateFloat(
-        initialValue = 0.4f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(400),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "alpha"
-    )
+    val alphaAnim = if (isOpen) {
+        val infiniteTransition = rememberInfiniteTransition(label = "pulse")
+        val alpha by infiniteTransition.animateFloat(
+            initialValue = 0.4f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(400),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "alpha"
+        )
+        alpha
+    } else {
+        0.5f
+    }
 
     val bgColor by animateColorAsState(
         targetValue = if (isOpen) activeColor.copy(alpha = 0.2f) else SurfaceElevated,
@@ -207,7 +212,7 @@ fun ValveStatusChip(
             .background(bgColor)
             .border(
                 1.dp,
-                if (isOpen) activeColor.copy(alpha = if (isOpen) alphaAnim else 0.5f) else BorderSubtle,
+                if (isOpen) activeColor.copy(alpha = alphaAnim) else BorderSubtle,
                 RoundedCornerShape(12.dp)
             )
             .padding(horizontal = 8.dp, vertical = 8.dp),
@@ -250,16 +255,21 @@ fun PurgeIndicator(
     isPurging: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "purgePulse")
-    val glowAnim by infiniteTransition.animateFloat(
-        initialValue = 0.5f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(200),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "purgeGlow"
-    )
+    val glowAnim = if (isPurging) {
+        val infiniteTransition = rememberInfiniteTransition(label = "purgePulse")
+        val glow by infiniteTransition.animateFloat(
+            initialValue = 0.5f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(200),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "purgeGlow"
+        )
+        glow
+    } else {
+        0.5f
+    }
 
     Row(
         modifier = modifier

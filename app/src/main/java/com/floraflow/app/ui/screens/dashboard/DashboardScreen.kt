@@ -84,22 +84,22 @@ fun DashboardScreen(
     val isEcOptimal = ec != null && ec in activeProfile.minEc..activeProfile.maxEc
 
     val moistStatus = when {
-        !isOnline -> "OFFLINE"
-        moisture!! < activeProfile.minMoisture -> "DRY"
+        !isOnline || moisture == null -> "OFFLINE"
+        moisture < activeProfile.minMoisture -> "DRY"
         moisture > activeProfile.maxMoisture -> "SATURATED"
         else -> "OPTIMAL"
     }
 
     val phStatus = when {
-        !isOnline -> "OFFLINE"
-        ph!! < activeProfile.minPh -> "ACIDIC"
+        !isOnline || ph == null -> "OFFLINE"
+        ph < activeProfile.minPh -> "ACIDIC"
         ph > activeProfile.maxPh -> "ALKALINE"
         else -> "OPTIMAL"
     }
 
     val ecStatus = when {
-        !isOnline -> "OFFLINE"
-        ec!! < activeProfile.minEc -> "DEPLETED"
+        !isOnline || ec == null -> "OFFLINE"
+        ec < activeProfile.minEc -> "DEPLETED"
         ec > activeProfile.maxEc -> "SALINE"
         else -> "OPTIMAL"
     }

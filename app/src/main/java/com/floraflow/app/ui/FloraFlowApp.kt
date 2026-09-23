@@ -75,7 +75,7 @@ fun FloraFlowApp(
                 contentColor = TextPrimary,
                 tonalElevation = 8.dp
             ) {
-                AppTab.values().forEach { tab ->
+                AppTab.entries.forEach { tab ->
                     val isSelected = tab == selectedTab
                     NavigationBarItem(
                         selected = isSelected,
