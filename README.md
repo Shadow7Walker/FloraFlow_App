@@ -7,9 +7,8 @@ Unified repository for the **FloraFlow** urban balcony precision irrigation & fe
 | Component | Directory | Status | Description |
 | :--- | :--- | :--- | :--- |
 | **FloraFlow POC App** *(Primary)* | [`floraflow-poc/`](./floraflow-poc/) | **Hardware-tested & demoed live** | Companion Android app (`com.floraflow.lite`) validated end-to-end with physical ESP32 bench hardware during the live demo presentation. |
-| **ESP32 Demo Prototype Firmware** *(Primary)* | [`esp32/FloraFlow_Demo_Prototype/`](./esp32/FloraFlow_Demo_Prototype/FloraFlow_Demo_Prototype.ino) | **Final firmware used in live demo** | Closed-loop ESP32 firmware for the capacitive soil moisture sensor (GPIO 34) + 12V water pump relay (GPIO 16) + SoftAP WebSocket server. |
+| **ESP32 Firmware** *(Primary)* | [`esp32/FloraFlow_Demo_Prototype/`](./esp32/FloraFlow_Demo_Prototype/FloraFlow_Demo_Prototype.ino) | **Final firmware used in live demo** | Closed-loop ESP32 firmware for the capacitive soil moisture sensor (GPIO 34) + 12V water pump relay (GPIO 16) + SoftAP WebSocket server. |
 | **FloraFlow Showcase App** *(Concept)* | [`floraflow-showcase/`](./floraflow-showcase/) | **Not hardware-tested yet** | Full-product presentation showcase & interactive Digital Twin (`com.floraflow.app`) illustrating the envisioned 3-valve, multi-sensor (Moisture + pH + EC) system. |
-| **ESP32 Full Concept Firmware** *(Concept)* | [`esp32/FloraFlow_ESP32/`](./esp32/FloraFlow_ESP32/FloraFlow_ESP32.ino) | **Not hardware-tested yet** | Dual-core FreeRTOS firmware designed for the envisioned 3-valve / pH / EC hardware (paired with `floraflow-showcase/`). |
 
 > [!IMPORTANT]
 > **Looking for the working hardware-tested demo?** Use **[`floraflow-poc/`](./floraflow-poc/)** paired with **[`esp32/FloraFlow_Demo_Prototype/FloraFlow_Demo_Prototype.ino`](./esp32/FloraFlow_Demo_Prototype/FloraFlow_Demo_Prototype.ino)**. Those two components are the primary focus of this repository and were tested together on real hardware during the live demo.
