@@ -87,5 +87,3 @@ arduino-cli lib install "ArduinoJson" "WebSockets"
 arduino-cli compile --fqbn esp32:esp32:esp32 ./FloraFlow_Demo_Prototype
 arduino-cli compile --fqbn esp32:esp32:esp32 ./FloraFlow_ESP32
 ```
-
-Pre-compiled firmware binaries (`.merged.bin` & `.bin`) are also attached to **[GitHub Releases](https://github.com/Shadow7Walker/FloraFlow_App/releases)**.
