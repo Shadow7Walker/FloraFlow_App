@@ -21,13 +21,11 @@ Unified repository for the **FloraFlow** urban balcony precision irrigation & fe
 Download ready-to-install APKs and flashable ESP32 binaries from **[GitHub Releases](https://github.com/Shadow7Walker/FloraFlow_App/releases)**:
 
 - **Hardware-Tested Demo (Primary):**
-  - `FloraFlow-POC-v1.0.0.apk` (`com.floraflow.lite`)
-  - `FloraFlow-Demo-Prototype-v1.0.0.merged.bin` (4 MB merged ESP32 image, flash at `0x0`)
-  - `FloraFlow-Demo-Prototype-v1.0.0.bin` (app partition only)
+  - `FloraFlow-POC-Android-v1.0.0.apk` (`com.floraflow.lite`)
+  - `FloraFlow-POC-ESP32-v1.0.0.merged.bin` (4 MB merged ESP32 image, flash at `0x0`)
 - **Full-Product Concept Showcase (Untested Hardware):**
-  - `FloraFlow-Showcase-v1.0.0.apk` (`com.floraflow.app`)
-  - `FloraFlow-ESP32-Concept-v1.0.0.merged.bin` (4 MB merged ESP32 image, flash at `0x0`)
-  - `FloraFlow-ESP32-Concept-v1.0.0.bin` (app partition only)
+  - `FloraFlow-Showcase-Android-v1.0.0.apk` (`com.floraflow.app`)
+  - `FloraFlow-Showcase-ESP32-v1.0.0.merged.bin` (4 MB merged ESP32 image, flash at `0x0`)
 
 *(Both Android apps use distinct package IDs and can be installed side-by-side on the same device.)*
 
