@@ -81,7 +81,9 @@ uint32_t pumpCooldownMs       = 0;     // Delay between autonomous cycles in ms 
 
 // Autonomous Irrigation Tracking
 bool isAutoWatering           = false;
+bool safetyPauseActive        = false; // Enforces POST_WATER_SOAK_MS pause after 60s continuous cutoff
 uint32_t autoWateringStartTime = 0;
+String activeProfileId        = "demo";
 
 // Number of oversampled ADC readings for noise filtering
 #define ADC_SAMPLE_COUNT      32
@@ -207,8 +209,8 @@ void startPump(uint32_t durationMs) {
 
     applyRelayHardware(true);
 
-    Serial.printf("\n>>> [PUMP ON] 12V Pump energized on D16 for %u ms (Polarity: %s) <<<\n",
-                  durationMs, relayActiveLow ? "Active-LOW" : "Active-HIGH");
+    Serial.printf("\n>>> [PUMP ON] 12V Pump energized on D16 for %lu ms (Polarity: %s) <<<\n",
+                  (unsigned long)durationMs, relayActiveLow ? "Active-LOW" : "Active-HIGH");
 }
 
 /**
@@ -224,7 +226,7 @@ void stopPump() {
     if (ranForMs > 0) {
         float litersDelivered = (ranForMs / 1000.0f) * (PUMP_FLOW_RATE_ML_PER_SEC / 1000.0f);
         totalLitersPumped += litersDelivered;
-        Serial.printf(">>> [PUMP OFF] Pump stopped after %u ms (Delivered ~%.2f L) <<<\n\n", ranForMs, litersDelivered);
+        Serial.printf(">>> [PUMP OFF] Pump stopped after %lu ms (Delivered ~%.2f L) <<<\n\n", (unsigned long)ranForMs, litersDelivered);
     } else {
         Serial.println(">>> [PUMP OFF] Relay forced OFF. <<<");
     }
@@ -242,7 +244,6 @@ void broadcastTelemetry() {
     JsonDocument doc;
     doc["moisture"] = (int)(currentMoisturePercent * 10) / 10.0f;
     doc["ph"] = 6.4f;                 // Standard optimal demo value
-    doc["ec"] = 1.8f;                 // Standard optimal demo value
     doc["temperature"] = (int)(boardTemp * 10) / 10.0f;
     doc["waterValveOpen"] = pumpIsActive;
     doc["fertValveOpen"] = false;
@@ -264,7 +265,7 @@ void broadcastTelemetry() {
     doc["autoDryTrigger"] = autoDryTrigger;
     doc["autoSatisfied"] = autoSatisfied;
     doc["isAutoWatering"] = isAutoWatering;
-    doc["activeProfileId"] = "demo";
+    doc["activeProfileId"] = activeProfileId;
     doc["timestamp"] = (uint64_t)millis();
 
     String jsonStr;
@@ -309,6 +310,7 @@ void handleWebSocketEvent(uint8_t num, WStype_t type, uint8_t * payload, size_t 
             Serial.printf("[POLARITY CHANGED] Relay polarity set to %s\n", relayActiveLow ? "Active-LOW" : "Active-HIGH");
         } else if (strcmp(cmd, "SET_AUTO_MODE") == 0) {
             autoModeEnabled = doc["enabled"] | true;
+            safetyPauseActive = false;
             if (autoModeEnabled) {
                 lastWateringTime = 0; // Immediate check on enable without cooldown wait
             } else {
@@ -321,48 +323,52 @@ void handleWebSocketEvent(uint8_t num, WStype_t type, uint8_t * payload, size_t 
         } else if (strcmp(cmd, "CALIBRATE_SENSOR") == 0) {
             const char* mode = doc["mode"] | "";
             if (strcmp(mode, "wet") == 0) {
-                if (doc.containsKey("value")) {
-                    adcSubmerged = doc["value"];
+                if (doc["value"].is<int>()) {
+                    adcSubmerged = constrain(doc["value"].as<int>(), 0, 4095);
                 } else {
                     adcSubmerged = rawMoistureAdc;
                 }
                 broadcastTelemetry();
                 Serial.printf("[CALIBRATION] 100%% Wet Point Set via App: %d\n", adcSubmerged);
             } else if (strcmp(mode, "dry") == 0) {
-                if (doc.containsKey("value")) {
-                    adcDryAir = doc["value"];
+                if (doc["value"].is<int>()) {
+                    adcDryAir = constrain(doc["value"].as<int>(), 0, 4095);
                 } else {
                     adcDryAir = rawMoistureAdc;
                 }
                 broadcastTelemetry();
                 Serial.printf("[CALIBRATION] 0%% Dry Point Set via App: %d\n", adcDryAir);
             } else if (strcmp(mode, "manual") == 0 || strcmp(mode, "set") == 0) {
-                if (doc.containsKey("dry")) adcDryAir = doc["dry"];
-                if (doc.containsKey("wet")) adcSubmerged = doc["wet"];
+                if (doc["dry"].is<int>()) adcDryAir = constrain(doc["dry"].as<int>(), 0, 4095);
+                if (doc["wet"].is<int>()) adcSubmerged = constrain(doc["wet"].as<int>(), 0, 4095);
                 broadcastTelemetry();
                 Serial.printf("[CALIBRATION] Manual Set via App: Dry=%d, Wet=%d\n", adcDryAir, adcSubmerged);
             }
         } else if (strcmp(cmd, "SET_CROP_PROFILE") == 0) {
             const char* profile = doc["profileId"] | "demo";
-            if (doc.containsKey("minMoisture")) {
+            activeProfileId = profile;
+            if (doc["minMoisture"].is<float>()) {
                 autoDryTrigger = doc["minMoisture"].as<float>();
             }
-            if (doc.containsKey("maxMoisture")) {
+            if (doc["maxMoisture"].is<float>()) {
                 autoSatisfied = doc["maxMoisture"].as<float>();
             }
             if (autoSatisfied <= autoDryTrigger) {
                 autoSatisfied = autoDryTrigger + 5.0f;
             }
+            safetyPauseActive = false;
             lastWateringTime = 0; // Immediate check under new profile
             broadcastTelemetry();
             Serial.printf("[Profile Changed] Loaded: %s (Dry Trigger: %.1f%%, Target Sat: %.1f%%)\n",
-                          profile, autoDryTrigger, autoSatisfied);
+                          activeProfileId.c_str(), autoDryTrigger, autoSatisfied);
         } else if (strcmp(cmd, "SET_COOLDOWN") == 0 || strcmp(cmd, "SET_AUTO_COOLDOWN") == 0) {
             uint32_t sec = doc["cooldownSeconds"] | (doc["seconds"] | 0);
             pumpCooldownMs = sec * 1000;
+            safetyPauseActive = false;
             lastWateringTime = 0; // Reset timer so new cooldown applies immediately
             broadcastTelemetry();
-            Serial.printf("[COOLDOWN CHANGED] Autonomous irrigation cooldown set to %u s (%u ms)\n", sec, pumpCooldownMs);
+            Serial.printf("[COOLDOWN CHANGED] Autonomous irrigation cooldown set to %lu s (%lu ms)\n",
+                          (unsigned long)sec, (unsigned long)pumpCooldownMs);
         }
     } else if (type == WStype_CONNECTED) {
         Serial.printf("[WebSocket Client #%u Connected]\n", num);
@@ -402,6 +408,7 @@ void handleSerialCommands() {
             Serial.printf(">>> Relay polarity toggled to: %s <<<\n", relayActiveLow ? "Active-LOW" : "Active-HIGH");
         } else if (input == "auto on") {
             autoModeEnabled = true;
+            safetyPauseActive = false;
             lastWateringTime = 0; // Immediate check on enable
             broadcastTelemetry();
             Serial.println(">>> Closed-Loop Automatic Mode: ENABLED <<<");
@@ -431,8 +438,8 @@ void handleSerialCommands() {
             Serial.printf("Current Moisture: %.1f %%\n", currentMoisturePercent);
             Serial.printf("Board Temperature: %.1f °C\n", currentBoardTemperature);
             Serial.printf("Calibrated Range: Dry(0%%)=%d | Submerged(100%%)=%d\n", adcDryAir, adcSubmerged);
-            Serial.printf("Auto Mode: %s | Dry Trigger: %.1f%% | Target Sat: %.1f%% | Cooldown: %u s\n",
-                          autoModeEnabled ? "ENABLED" : "DISABLED", autoDryTrigger, autoSatisfied, pumpCooldownMs / 1000);
+            Serial.printf("Auto Mode: %s | Dry Trigger: %.1f%% | Target Sat: %.1f%% | Cooldown: %lu s\n",
+                          autoModeEnabled ? "ENABLED" : "DISABLED", autoDryTrigger, autoSatisfied, (unsigned long)(pumpCooldownMs / 1000));
             Serial.printf("All Pins -> D34: %d | D35: %d | D32: %d | D33: %d\n",
                           debugAdc34, debugAdc35, debugAdc32, debugAdc33);
             Serial.println("Commands: 'wet' sets 100% point, 'dry' sets 0% point");
@@ -464,10 +471,9 @@ void setup() {
     Serial.println("=======================================================");
 
     // Initialize Pin Directions
-    applyRelayHardware(false); // Ensure pump relay is strictly OFF at startup
-
     pinMode(PIN_STATUS_LED, OUTPUT);
     digitalWrite(PIN_STATUS_LED, LOW);
+    applyRelayHardware(false); // Ensure pump relay is strictly OFF at startup
 
     // Analog Input Pins Setup (ADC1 channels: D34, D35, D32, D33, VP/36, VN/39)
     const int candidatePins[] = {34, 35, 32, 33, 36, 39};
@@ -516,16 +522,29 @@ void loop() {
     now = millis();
     if (pumpIsActive && pumpDurationTarget > 0) {
         if (now >= pumpStartTime && (now - pumpStartTime >= pumpDurationTarget)) {
-            Serial.println("[PUMP TIMEOUT] Duration target reached.");
+            bool hitContinuousSafetyLimit = isAutoWatering && (pumpCooldownMs == 0);
+            Serial.println(hitContinuousSafetyLimit
+                ? "[AUTO SAFETY] Continuous watering reached 60s safety limit. Pausing before retry."
+                : "[PUMP TIMEOUT] Duration target reached.");
             stopPump();
+            if (hitContinuousSafetyLimit) {
+                safetyPauseActive = true;
+            }
         }
     }
 
     // 4. Closed-Loop Autonomous Watering Logic
     if (autoModeEnabled) {
         if (!pumpIsActive) {
-            // Check if soil needs water and cooldown has elapsed
-            bool cooldownPassed = (pumpCooldownMs == 0) || (lastWateringTime == 0) || (now - lastWateringTime >= pumpCooldownMs);
+            if (safetyPauseActive) {
+                if (now - lastWateringTime >= POST_WATER_SOAK_MS) {
+                    safetyPauseActive = false;
+                }
+            }
+
+            // Check if soil needs water and cooldown (or post-cutoff safety pause) has elapsed
+            bool cooldownPassed = !safetyPauseActive &&
+                                  ((pumpCooldownMs == 0) || (lastWateringTime == 0) || (now - lastWateringTime >= pumpCooldownMs));
             bool needsWater = (currentMoisturePercent < autoDryTrigger);
 
             if (needsWater && cooldownPassed) {
@@ -551,9 +570,9 @@ void loop() {
                               currentMoisturePercent, autoSatisfied);
                 stopPump();
             } else if (now - autoWateringStartTime >= MAX_AUTO_CONTINUOUS_MS) {
-                Serial.println("[AUTO SAFETY] Continuous watering reached 60s safety limit. Stopping pump.");
+                Serial.println("[AUTO SAFETY] Continuous watering reached 60s safety limit. Pausing before retry.");
                 stopPump();
-                lastWateringTime = now; // Enforce pause before immediate retry
+                safetyPauseActive = true; // Enforce POST_WATER_SOAK_MS pause before retry
             }
         }
     }
@@ -567,7 +586,7 @@ void loop() {
     // 6. Print Serial Monitor Status Log every 1500ms
     if (now - lastSerialLog >= 1500) {
         lastSerialLog = now;
-        Serial.printf("[STATUS] Moisture: %5.1f%% (Active D%d: %4d) | Temp: %.1f°C | D34=%4d, D35=%4d, D32=%4d, D33=%4d | Pump: %s | Auto: %s (Trigger: %.1f%%, Sat: %.1f%%, CD: %us)\n",
+        Serial.printf("[STATUS] Moisture: %5.1f%% (Active D%d: %4d) | Temp: %.1f°C | D34=%4d, D35=%4d, D32=%4d, D33=%4d | Pump: %s | Auto: %s (Trigger: %.1f%%, Sat: %.1f%%, CD: %lus)\n",
                       currentMoisturePercent,
                       activeMoisturePin,
                       rawMoistureAdc,
@@ -575,7 +594,7 @@ void loop() {
                       debugAdc34, debugAdc35, debugAdc32, debugAdc33,
                       pumpIsActive ? "ON" : "OFF",
                       autoModeEnabled ? "ON" : "OFF",
-                      autoDryTrigger, autoSatisfied, pumpCooldownMs / 1000);
+                      autoDryTrigger, autoSatisfied, (unsigned long)(pumpCooldownMs / 1000));
     }
 
     // 7. Check for Interactive Serial Monitor Commands
