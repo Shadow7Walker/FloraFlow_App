@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Solid dark botanical background matching app theme (#0A0F0D) -->
+    <path
+        android:fillColor="#0A0F0D"
+        android:pathData="M0,0h108v108h-108z" />
+    
+    <!-- Outer ambient subtle halo circle -->
+    <path
+        android:fillColor="#0F241C"
+        android:pathData="M54,54m-40,0a40,40 0 1,0 80,0a40,40 0 1,0 -80,0" />
+
+    <!-- Sleek inner botanical ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#174A32"
+        android:strokeWidth="1.5"
+        android:pathData="M54,54m-33,0a33,33 0 1,0 66,0a33,33 0 1,0 -66,0" />
+</vector>
