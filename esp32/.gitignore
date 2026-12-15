@@ -1,0 +1,42 @@
+# ==============================================================================
+# Flora-Flow ESP32 Firmware .gitignore
+# ==============================================================================
+
+# --- Build Outputs & Compilation Artifacts ---
+build/
+*.bin
+*.elf
+*.map
+*.o
+*.d
+*.a
+*.hex
+*.tmp
+
+# --- Arduino IDE & PlatformIO Temporary Artifacts ---
+.pio/
+.pioenvs/
+.piolibdeps/
+.clangd/
+.cache/
+*.log
+
+# --- IDE & Editor Configurations ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# --- Environment & Local Secrets ---
+*.local.h
+secrets.h
+credentials.h
+
+# --- Local Scratch / Temp Directories ---
+scratch/
+bin/
+temp/
+dump/

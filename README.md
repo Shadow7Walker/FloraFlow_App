@@ -1,51 +1,65 @@
-# FloraFlow Android Apps
+# FloraFlow — Android Apps & ESP32 Firmware
 
-Companion Android applications for the **FloraFlow** urban balcony precision irrigation & fertigation project, built with **Kotlin**, **Jetpack Compose (Material 3)**, **OkHttp WebSockets**, and **Kotlinx Serialization**.
+Unified repository for the **FloraFlow** urban balcony precision irrigation & fertigation project, containing both the **Android companion apps** (Kotlin + Jetpack Compose Material 3) and the **ESP32 firmware** (Arduino / C++).
 
-This repository contains **two Android apps** with distinct roles:
+## Repository Components
 
-| App | Directory | Package ID | Hardware Status | Purpose |
-| :--- | :--- | :--- | :--- | :--- |
-| **FloraFlow POC** *(Primary)* | [`floraflow-poc/`](./floraflow-poc/) | `com.floraflow.lite` | **Tested on real ESP32 hardware & demoed live** | Active companion app for the working ESP32 bench prototype (capacitive soil moisture sensor + 12V water pump relay). |
-| **FloraFlow Showcase** *(Concept)* | [`floraflow-showcase/`](./floraflow-showcase/) | `com.floraflow.app` | **Not tested on physical hardware yet** | Full-product presentation showcase & interactive digital twin illustrating the envisioned multi-sensor (moisture + pH + EC) 3-valve fertigation system. |
+| Component | Directory | Status | Description |
+| :--- | :--- | :--- | :--- |
+| **FloraFlow POC App** *(Primary)* | [`floraflow-poc/`](./floraflow-poc/) | **Hardware-tested & demoed live** | Companion Android app (`com.floraflow.lite`) validated end-to-end with physical ESP32 bench hardware during the live demo presentation. |
+| **ESP32 Demo Prototype Firmware** *(Primary)* | [`esp32/FloraFlow_Demo_Prototype/`](./esp32/FloraFlow_Demo_Prototype/FloraFlow_Demo_Prototype.ino) | **Final firmware used in live demo** | Closed-loop ESP32 firmware for the capacitive soil moisture sensor (GPIO 34) + 12V water pump relay (GPIO 16) + SoftAP WebSocket server. |
+| **FloraFlow Showcase App** *(Concept)* | [`floraflow-showcase/`](./floraflow-showcase/) | **Not hardware-tested yet** | Full-product presentation showcase & interactive Digital Twin (`com.floraflow.app`) illustrating the envisioned 3-valve, multi-sensor (Moisture + pH + EC) system. |
+| **ESP32 Full Concept Firmware** *(Concept)* | [`esp32/FloraFlow_ESP32/`](./esp32/FloraFlow_ESP32/FloraFlow_ESP32.ino) | **Not hardware-tested yet** | Dual-core FreeRTOS firmware designed for the envisioned 3-valve / pH / EC hardware (paired with `floraflow-showcase/`). |
 
 > [!IMPORTANT]
-> **Looking for the working hardware app?** Start with **[`floraflow-poc/`](./floraflow-poc/)** (previously named `app-lite`). It is the primary focus of this repository and was validated end-to-end with physical ESP32 hardware during the live demo presentation.
+> **Looking for the working hardware-tested demo?** Use **[`floraflow-poc/`](./floraflow-poc/)** paired with **[`esp32/FloraFlow_Demo_Prototype/FloraFlow_Demo_Prototype.ino`](./esp32/FloraFlow_Demo_Prototype/FloraFlow_Demo_Prototype.ino)**. Those two components are the primary focus of this repository and were tested together on real hardware during the live demo.
 
 ---
 
-## Pre-built APKs
+## Pre-built Release Binaries
 
-Download ready-to-install APKs from the **[GitHub Releases](https://github.com/Shadow7Walker/FloraFlow_App/releases)** page:
-- **`FloraFlow-POC-v1.0.0.apk`** — Hardware-tested POC app (`com.floraflow.lite`)
-- **`FloraFlow-Showcase-v1.0.0.apk`** — Full-product concept showcase app (`com.floraflow.app`)
+Download ready-to-install APKs and flashable ESP32 binaries from **[GitHub Releases](https://github.com/Shadow7Walker/FloraFlow_App/releases)**:
 
-Both apps use distinct package IDs and can be installed side-by-side on the same Android device.
+- **Hardware-Tested Demo (Primary):**
+  - `FloraFlow-POC-v1.0.0.apk` (`com.floraflow.lite`)
+  - `FloraFlow-Demo-Prototype-v1.0.0.merged.bin` (4 MB merged ESP32 image, flash at `0x0`)
+  - `FloraFlow-Demo-Prototype-v1.0.0.bin` (app partition only)
+- **Full-Product Concept Showcase (Untested Hardware):**
+  - `FloraFlow-Showcase-v1.0.0.apk` (`com.floraflow.app`)
+  - `FloraFlow-ESP32-Concept-v1.0.0.merged.bin` (4 MB merged ESP32 image, flash at `0x0`)
+  - `FloraFlow-ESP32-Concept-v1.0.0.bin` (app partition only)
+
+*(Both Android apps use distinct package IDs and can be installed side-by-side on the same device.)*
 
 ---
 
-## Building from Source
+## Quick Start (Build from Source)
 
-### Prerequisites
-- **JDK 17+** (Gradle 9.1.0 wrapper is included; Kotlin targets JVM 17)
-- **Android SDK** with Platform **API 37.2** and Build-Tools **37.0.0** (`ANDROID_HOME` set or `sdk.dir` configured in `local.properties`)
-
-### Build & Install FloraFlow POC (Primary)
+### 1. Android Apps (`floraflow-poc/` & `floraflow-showcase/`)
+**Prerequisites:** JDK 17+, Android SDK with Platform **API 37.2** & Build-Tools **37.0.0** (`ANDROID_HOME` or `local.properties`).
 ```bash
+# Primary hardware-tested POC app
 cd floraflow-poc
-./gradlew assembleDebug
+./gradlew assembleDebug testDebugUnitTest
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+
+# Full-product concept showcase app
+cd ../floraflow-showcase
+./gradlew assembleDebug testDebugUnitTest
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-### Build & Install FloraFlow Showcase (Concept)
+### 2. ESP32 Firmware (`esp32/`)
+**Prerequisites:** `arduino-cli`, core `esp32:esp32`, libraries `ArduinoJson` (`>= 7.0.0`) and `WebSockets` (`>= 2.4.0`).
 ```bash
-cd floraflow-showcase
-./gradlew assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+cd esp32
+./flash_demo.sh       # Compile & flash the final hardware-tested demo firmware
+./monitor.sh          # 115200-baud serial monitor
 ```
 
 ---
 
-## Documentation
-- **[FloraFlow POC README](./floraflow-poc/README.md)** — Features, ESP32 SoftAP WebSocket protocol, calibration defaults, and bench hardware details.
-- **[FloraFlow Showcase README](./floraflow-showcase/README.md)** — Concept architecture, 5-screen presentation UI, and built-in digital twin simulator.
+## Component Documentation
+- **[FloraFlow POC App README](./floraflow-poc/README.md)**
+- **[ESP32 Firmware README](./esp32/README.md)**
+- **[FloraFlow Showcase App README](./floraflow-showcase/README.md)**
